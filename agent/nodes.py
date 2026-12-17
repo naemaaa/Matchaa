@@ -38,11 +38,10 @@ load_dotenv(override=True)
 
 _client = Groq(api_key=os.environ.get("GROQ_API_KEY", "")) 
 MODEL_CANDIDATES = [
-    "llama-3.3-70b-versatile",
-    "qwen/qwen3-32b",
-    "llama-3.1-8b-instant"
+    "openai/gpt-oss-120b",
+    "qwen/qwen3.8-27b",
+    "openai/gpt-oss-20b",
 ]
-print("DEBUG GROQ KEY:", os.environ.get("GROQ_API_KEY", "NOT FOUND")[:10])
 
 def _call_llm(prompt: str) -> str:
     """Helper: panggil Groq dan kembalikan teks respons dengan auto-fallback."""
@@ -220,7 +219,10 @@ def intent_classifier_node(state: MatchaState) -> MatchaState:
     # Jika ada 3+ intent terakhir dan intent sekarang berbeda jauh dari mayoritas
     if len(history) >= 3:
         recent = history[-3:]
-        most_common = max(set(recent), key=recent.count)
+        # Seri frekuensi: pilih label yang paling akhir muncul agar hasil deterministik
+        counts = {label: recent.count(label) for label in recent}
+        top = max(counts.values())
+        most_common = next(label for label in reversed(recent) if counts[label] == top)
         if intent != most_common and intent not in ("CONFIRMATION", "PUSH_BACK"):
             drift_detected = True
 
